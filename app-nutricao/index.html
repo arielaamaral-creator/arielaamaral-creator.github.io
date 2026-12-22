@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nutri de Bolso mudou de endereço</title>
+  <meta name="theme-color" content="#420a33">
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #faf4ee; color: #2b1a24; }
+    main { max-width: 520px; margin: 0 auto; padding: 2rem 1.2rem; }
+    .topo { background: #420a33; color: #fff; padding: 1.4rem 1.2rem; border-radius: 18px; text-align: center; }
+    .topo h1 { margin: .2rem 0; font-size: 1.5rem; }
+    .caixa { background: #fff; border-radius: 16px; padding: 1.1rem 1.2rem; margin-top: 1rem; box-shadow: 0 1px 3px #0001; line-height: 1.5; }
+    button, .btn { display: inline-block; font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: .8rem 1.3rem; background: #2f6f5e; color: #fff; text-decoration: none; cursor: pointer; }
+    button.sec { background: #eee; color: #2b1a24; }
+    button[disabled] { opacity: .6; }
+    .hint { color: #6b5a63; font-size: .9rem; }
+    code { word-break: break-all; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="topo"><div style="font-size:2rem">📦</div><h1>O Nutri de Bolso mudou de endereço</h1><p id="novo" style="margin:.3rem 0 0"></p></div>
+  <div class="caixa" id="caixa">
+    <p id="msg">Carregando…</p>
+    <div id="acoes"></div>
+  </div>
+  <p class="hint" style="text-align:center">Dúvidas: <a href="mailto:nutridebolso.app@gmail.com">nutridebolso.app@gmail.com</a></p>
+</main>
+<script type="module">
+  import { SITE } from './js/enderecos.js';
+  import { juntarDados, prepararMudanca } from './js/mudanca.js';
+  const $ = (s) => document.querySelector(s);
+  const nativo = !!window.Capacitor?.isNativePlatform?.();
+  $('#novo').textContent = SITE.replace(/^https:\/\//, '').replace(/\/$/, '');
+  // O app antigo deixava um "service worker" guardando as telas: aqui ele é desligado.
+  navigator.serviceWorker?.getRegistrations?.().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+  if (window.caches) caches.keys().then((ks) => ks.forEach((k) => caches.delete(k))).catch(() => {});
+  const tem = !!juntarDados()['nutri:v1'];
+  function inicio() {
+    $('#msg').innerHTML = tem
+      ? 'Seus dados estão guardados neste aparelho. Toque abaixo para levar tudo (plano, histórico, fotos, receitas e conexões) para o endereço novo. É um toque só.'
+      : 'Não achamos dados do app neste aparelho. Abra o endereço novo para continuar.';
+    $('#acoes').innerHTML = tem ? '<button id="levar">Levar meus dados</button>' : `<a class="btn" href="${SITE}">Abrir o endereço novo</a>`;
+    $('#levar')?.addEventListener('click', levar);
+  }
+  async function levar() {
+    const b = $('#levar'); b.disabled = true; b.textContent = 'Preparando…';
+    try {
+      const link = await prepararMudanca();
+      if (!nativo) { location.href = link; return; }
+      $('#msg').innerHTML = 'Pronto! Instale o app novo do Nutri de Bolso e cole este link em 👤 → Conexões → “colar o link”. Ele vale por 7 dias e funciona uma vez só.';
+      $('#acoes').innerHTML = '<button id="copiar">Copiar link</button>';
+      $('#copiar').onclick = () => navigator.clipboard?.writeText(link).then(() => { $('#copiar').textContent = 'Copiado!'; });
+    } catch (e) { $('#msg').textContent = e.message; inicio(); }
+  }
+  inicio();
+</script>
+</body>
+</html>
